@@ -41,14 +41,14 @@
     {
       "id": "F7",
       "name": "PWA: manifest + service worker, installable on Android Chrome and Windows Edge/Chrome, works offline",
-      "passes": false,
-      "evidence": null
+      "passes": true,
+      "evidence": "Live HTTPS origin: SW 'activated', offline reload serves full menu (cache-first fallback), manifest standalone + 3 icons incl maskable, all relative paths subpath-safe; install banners on real Android/Windows are ASSUMED (criteria met, not device-tested) [2026-08-11]"
     },
     {
       "id": "F8",
       "name": "Deployed live on GitHub Pages with CI (typecheck + engine tests gate deploy)",
-      "passes": false,
-      "evidence": null
+      "passes": true,
+      "evidence": "Run 31466364709 success: npm test (28 tests) gates deploy; https://tapiwamakandigona.github.io/tsoro-royale/ 200; live headless gameplay verified (move+AI reply, 0 JS errors) [2026-08-11]"
     },
     {
       "id": "F9",

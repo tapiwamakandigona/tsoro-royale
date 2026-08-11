@@ -36,3 +36,14 @@
 - Screenshots: /work/temp/tsoro_{menu,board,after_move}.png (frames for future critic rounds).
 - NOTE: undo + win/lose overlays exist in DOM but end-to-end win screen not yet
   exercised — will be covered in F5/F9 passes.
+
+## 2026-08-11 ~09:05 — Iteration 4: PWA + live deploy (F7, F8) ✅
+- .github/workflows/deploy.yml: npm test (typecheck + 28 engine/AI tests) gates
+  tsc web build -> upload-pages-artifact -> deploy-pages. Pages enabled via API
+  (build_type=workflow, 201).
+- VERIFIED: run 31466364709 completed success. Live at
+  https://tapiwamakandigona.github.io/tsoro-royale/ — SW activated on HTTPS,
+  full move + AI reply on live origin, offline reload works, 0 JS errors.
+- ASSUMED: real-device install prompts (Android Chrome / Windows Edge) — all
+  installability criteria met; needs a phone to confirm banner.
+- Remaining: F5 daily puzzle, F6 URL PvP, F9 critic rounds, F10 about verify.
