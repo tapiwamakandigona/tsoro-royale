@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "build": "tsc",
-    "test": "tsc && node --test dist/test/engine.test.js"
+    "test": "tsc && node --test dist/test/engine.test.js dist/test/ai.test.js"
   },
   "repository": {
     "type": "git",

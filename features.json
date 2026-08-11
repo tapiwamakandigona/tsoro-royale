@@ -11,8 +11,8 @@
     {
       "id": "F2",
       "name": "AI opponent: minimax + alpha-beta, 3 difficulties, never stalls > 300ms on mid board",
-      "passes": false,
-      "evidence": null
+      "passes": true,
+      "evidence": "16/16 tests: legal moves all difficulties, hard>easy in seeded matches, hard move <300ms mid-game [2026-08-11]"
     },
     {
       "id": "F3",
