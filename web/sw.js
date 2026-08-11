@@ -1,7 +1,7 @@
-const CACHE = "tsoro-royale-v1";
+const CACHE = "tsoro-royale-v2";
 const ASSETS = [
   "./", "index.html", "manifest.json",
-  "js/main.js", "js/engine.js", "js/ai.js",
+  "js/main.js", "js/engine.js", "js/ai.js", "js/puzzle.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable.png",
 ];
 self.addEventListener("install", (e) => {

@@ -7,6 +7,10 @@ import {
   type GameState, type Move, type MoveStep, type Player, type Direction,
 } from "./engine.js";
 import { chooseMove, type Difficulty } from "./ai.js";
+import {
+  generateDaily, utcDateStr, isSolution, shareText, dailyRecord, recordAttempt,
+  type DailyPuzzle,
+} from "./puzzle.js";
 
 // ---------------------------------------------------------------------------
 // DOM
@@ -23,6 +27,8 @@ const pillOpp = $("pillOpp");
 const oppNameEl = $("oppName");
 const dirOverlay = $("dirOverlay");
 const resultOverlay = $("resultOverlay");
+const puzzleOverlay = $("puzzleOverlay");
+const linkOverlay = $("linkOverlay");
 
 function show(name: keyof typeof screens) {
   for (const [k, el] of Object.entries(screens)) el.classList.toggle("active", k === name);
@@ -32,7 +38,7 @@ function show(name: keyof typeof screens) {
 // ---------------------------------------------------------------------------
 // Game session
 // ---------------------------------------------------------------------------
-type Mode = "ai" | "pass";
+type Mode = "ai" | "pass" | "puzzle" | "pvp";
 interface Session {
   state: GameState;
   displayed: number[][]; // animated view of the board
@@ -41,27 +47,56 @@ interface Session {
   difficulty: Difficulty;
   busy: boolean; // animation or AI thinking
   pendingMove: Move | null; // waiting on direction choice
+  perspective: Player; // whose rows render at the bottom
+  puzzle: DailyPuzzle | null;
+  locked: boolean; // pvp: waiting for the link to be sent
 }
 let S: Session | null = null;
 
-function startGame(mode: Mode) {
-  const st = newGame({ cols: 7, seedsPerHole: 2 });
+function boot(mode: Mode, st: GameState, perspective: Player, puzzle: DailyPuzzle | null) {
   S = {
     state: st,
     displayed: st.board.map((r) => r.slice()),
     mode,
-    human: 0,
+    human: perspective,
     difficulty: "medium",
     busy: false,
     pendingMove: null,
+    perspective,
+    puzzle,
+    locked: false,
   };
   resultOverlay.classList.remove("show");
   dirOverlay.classList.remove("show");
-  oppNameEl.textContent = mode === "ai" ? "AI" : "Rival";
+  puzzleOverlay.classList.remove("show");
+  linkOverlay.classList.remove("show");
+  oppNameEl.textContent =
+    mode === "ai" ? "AI" : mode === "puzzle" ? "Puzzle" : mode === "pvp" ? "Rival" : "Rival";
   show("game");
+  requestAnimationFrame(resize);
   updateHud();
   setStatus(turnText());
   draw();
+}
+
+function startGame(mode: Mode) {
+  boot(mode, newGame({ cols: 7, seedsPerHole: 2 }), 0, null);
+}
+
+let puzzleAttempts = 0;
+function startDaily() {
+  const pz = generateDaily(utcDateStr());
+  const rec = dailyRecord(pz.dateStr);
+  puzzleAttempts = rec.attemptsToday;
+  boot("puzzle", pz.state, pz.state.turn, pz);
+}
+
+function startPvpNew() {
+  boot("pvp", newGame({ cols: 7, seedsPerHole: 2 }), 0, null);
+}
+
+function startPvpFromLink(st: GameState) {
+  boot("pvp", st, st.turn, null);
 }
 
 function turnText(): string {
@@ -70,6 +105,13 @@ function turnText(): string {
   if (s.winner !== null) return "";
   if (S.mode === "ai") {
     return s.turn === S.human ? "Your move — tap one of your holes." : "AI is thinking…";
+  }
+  if (S.mode === "puzzle") {
+    return `Find the raid — <b>${S.puzzle?.bestCapture ?? "?"}</b> seeds are on the table.`;
+  }
+  if (S.mode === "pvp") {
+    if (S.locked) return "Move made — send the link to your rival.";
+    return s.turn === S.human ? "Your move — tap one of your holes." : "Rival's move.";
   }
   return s.turn === 0 ? "Bottom player's move." : "Top player's move.";
 }
@@ -85,17 +127,25 @@ function updateHud() {
     for (let c = 0; c < s.cols; c++) t += S!.displayed[o]![c]! + S!.displayed[i]![c]!;
     return t;
   };
-  seedsYouEl.textContent = String(seedsOf(0));
-  seedsOppEl.textContent = String(seedsOf(1));
-  pillYou.classList.toggle("active", s.winner === null && s.turn === 0);
-  pillOpp.classList.toggle("active", s.winner === null && s.turn === 1);
+  const me = S.perspective, opp = (1 - me) as Player;
+  seedsYouEl.textContent = String(seedsOf(me));
+  seedsOppEl.textContent = String(seedsOf(opp));
+  pillYou.classList.toggle("active", s.winner === null && s.turn === me);
+  pillOpp.classList.toggle("active", s.winner === null && s.turn === opp);
 }
 
 // ---------------------------------------------------------------------------
 // Board geometry
 // ---------------------------------------------------------------------------
-/** Display rows top→bottom: opp outer(3), opp inner(2), my inner(1), my outer(0). */
-const DISPLAY_ROWS = [3, 2, 1, 0];
+/** Display rows top→bottom from the current perspective (own rows at bottom). */
+function dispRows(): number[] {
+  return (S?.perspective ?? 0) === 0 ? [3, 2, 1, 0] : [0, 1, 2, 3];
+}
+/** Mirror columns for player B so their ring runs visually like player A's. */
+function dispCol(c: number): number {
+  const cols = S?.state.cols ?? 7;
+  return (S?.perspective ?? 0) === 0 ? c : cols - 1 - c;
+}
 
 interface Geo {
   x: number; y: number; w: number; h: number; // board rect
@@ -129,10 +179,10 @@ function resize() {
   geo = {
     x: margin, y: margin, w: bw, h: bh, pitR, cellW, cellH,
     pitCenter(row: number, col: number): [number, number] {
-      const dispIdx = DISPLAY_ROWS.indexOf(row);
+      const dispIdx = dispRows().indexOf(row);
       const gap = dispIdx >= 2 ? rowGapExtra : 0;
       return [
-        margin + col * cellW + cellW / 2,
+        margin + dispCol(col) * cellW + cellW / 2,
         margin + dispIdx * cellH + cellH / 2 + gap,
       ];
     },
@@ -203,7 +253,7 @@ function draw() {
 
   const now = performance.now();
   const cols = S?.state.cols ?? 7;
-  for (const row of DISPLAY_ROWS) {
+  for (const row of dispRows()) {
     for (let c = 0; c < cols; c++) {
       const [px, py] = g.pitCenter(row, c);
       const isHl = highlight.some(([r2, c2]) => r2 === row && c2 === c);
@@ -240,7 +290,7 @@ function draw() {
         const [ox, oy, sr] = stones[i]!;
         const sx = px + ox, sy = py + oy * 0.8;
         const sg = ctx.createRadialGradient(sx - sr * 0.35, sy - sr * 0.4, sr * 0.15, sx, sy, sr);
-        const isMine = row <= 1;
+        const isMine = (S?.perspective ?? 0) === 0 ? row <= 1 : row >= 2;
         sg.addColorStop(0, isMine ? "#ffd9a3" : "#e8e2d6");
         sg.addColorStop(1, isMine ? "#c07a2e" : "#8f887b");
         ctx.beginPath();
@@ -296,7 +346,10 @@ function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number,
 function refreshHighlights() {
   if (!S || S.busy || S.state.winner !== null) { highlight = []; draw(); return; }
   const s = S.state;
-  const humanTurn = S.mode === "pass" || s.turn === S.human;
+  const humanTurn =
+    S.mode === "pass" ? true :
+    S.mode === "pvp" ? (!S.locked && s.turn === S.human) :
+    s.turn === S.human;
   if (!humanTurn) { highlight = []; draw(); return; }
   const seen = new Set<string>();
   highlight = [];
@@ -310,11 +363,14 @@ function refreshHighlights() {
 canvas.addEventListener("pointerdown", (ev) => {
   if (!S || !geo || S.busy || S.state.winner !== null) return;
   const s = S.state;
-  const humanTurn = S.mode === "pass" || s.turn === S.human;
+  const humanTurn =
+    S.mode === "pass" ? true :
+    S.mode === "pvp" ? (!S.locked && s.turn === S.human) :
+    s.turn === S.human;
   if (!humanTurn) return;
   const rect = canvas.getBoundingClientRect();
   const x = ev.clientX - rect.left, y = ev.clientY - rect.top;
-  for (const row of DISPLAY_ROWS) {
+  for (const row of dispRows()) {
     for (let c = 0; c < s.cols; c++) {
       const [px, py] = geo.pitCenter(row, c);
       const dx = x - px, dy = y - py;
@@ -356,6 +412,7 @@ const STEP_MS = 105;
 
 async function playMove(move: Move) {
   if (!S) return;
+  const mover = S.state.turn;
   const res = applyMove(S.state, move);
   S.busy = true;
   highlight = [];
@@ -378,10 +435,38 @@ async function playMove(move: Move) {
     await sleep(650);
   }
 
+  if (S.mode === "puzzle" && S.puzzle && mover === S.human) {
+    const solved = isSolution(S.puzzle, move);
+    recordAttempt(S.puzzle.dateStr, solved);
+    puzzleAttempts++;
+    if (solved) {
+      showPuzzleResult(true);
+    } else {
+      setStatus(`<b>${res.captured}</b> seeds — the best raid takes <b>${S.puzzle.bestCapture}</b>. Again!`);
+      await sleep(1400);
+      // reset the board to the puzzle position for another try
+      S.state = S.puzzle.state;
+      S.displayed = S.state.board.map((r) => r.slice());
+      updateHud();
+      draw();
+      setStatus(turnText());
+      refreshHighlights();
+    }
+    return;
+  }
+
   if (S.state.winner !== null) {
     onGameEnd();
     return;
   }
+
+  if (S.mode === "pvp" && mover === S.human) {
+    S.locked = true;
+    showLinkOverlay();
+    setStatus(turnText());
+    return;
+  }
+
   setStatus(turnText());
   refreshHighlights();
 
@@ -427,7 +512,7 @@ function sleep(ms: number) { return new Promise((r) => setTimeout(r, ms)); }
 function onGameEnd() {
   if (!S) return;
   const winner = S.state.winner!;
-  const youWon = S.mode === "pass" ? null : winner === S.human;
+  const youWon = S.mode === "pass" ? null : winner === S.perspective;
   $("resEmoji").textContent = youWon === null ? "🏆" : youWon ? "🏆" : "🪦";
   $("resTitle").textContent =
     youWon === null ? (winner === 0 ? "Bottom player wins" : "Top player wins")
@@ -442,9 +527,98 @@ function onGameEnd() {
 }
 
 // ---------------------------------------------------------------------------
+// Daily puzzle result
+// ---------------------------------------------------------------------------
+const SITE_URL = "https://tapiwamakandigona.github.io/tsoro-royale/";
+
+function showPuzzleResult(solved: boolean) {
+  if (!S?.puzzle) return;
+  const rec = dailyRecord(S.puzzle.dateStr);
+  $("pzTitle").textContent = solved
+    ? (puzzleAttempts === 1 ? "First-try raid!" : "Raid found!")
+    : "Puzzle";
+  $("pzBody").innerHTML =
+    `You found the <b>${S.puzzle.bestCapture}-seed</b> raid in <b>${puzzleAttempts}</b> ` +
+    `${puzzleAttempts === 1 ? "try" : "tries"}.<br/>Days solved: <b>${rec.solvedDays}</b> 🪨` +
+    `<br/><span class="muted">Streaks here freeze — they never reset.</span>`;
+  puzzleOverlay.classList.add("show");
+  setStatus("");
+}
+
+$("btnPzShare").addEventListener("click", async () => {
+  if (!S?.puzzle) return;
+  const txt = shareText(S.puzzle, puzzleAttempts, true, SITE_URL);
+  try {
+    if (navigator.share) { await navigator.share({ text: txt }); return; }
+  } catch { /* fall through to clipboard */ }
+  try {
+    await navigator.clipboard.writeText(txt);
+    $("btnPzShare").textContent = "Copied!";
+    setTimeout(() => { $("btnPzShare").textContent = "Share"; }, 1600);
+  } catch { /* ignore */ }
+});
+$("btnPzMenu").addEventListener("click", () => { puzzleOverlay.classList.remove("show"); show("menu"); refreshDailyChip(); });
+
+function refreshDailyChip() {
+  const rec = dailyRecord(utcDateStr());
+  const chip = $("dailyChip");
+  chip.textContent = rec.solvedToday
+    ? `✓ solved · ${rec.solvedDays} days`
+    : rec.solvedDays > 0 ? `${rec.solvedDays} days solved` : "";
+}
+
+// ---------------------------------------------------------------------------
+// PvP link overlay
+// ---------------------------------------------------------------------------
+function pvpLink(): string {
+  if (!S) return SITE_URL;
+  return `${SITE_URL}#g=${encodeURIComponent(serialize(S.state))}`;
+}
+
+function showLinkOverlay() {
+  $("linkBody").textContent = S && S.state.winner !== null
+    ? "Final position — send it so your rival sees the defeat."
+    : "Your move is in. Send this link — your rival taps it and plays their reply.";
+  linkOverlay.classList.add("show");
+}
+
+$("btnCopyLink").addEventListener("click", async () => {
+  const url = pvpLink();
+  try {
+    if (navigator.share) { await navigator.share({ title: "Tsoro Royale — your move", url }); return; }
+  } catch { /* fall through */ }
+  try {
+    await navigator.clipboard.writeText(url);
+    $("btnCopyLink").textContent = "Copied!";
+    setTimeout(() => { $("btnCopyLink").textContent = "Copy link"; }, 1600);
+  } catch { /* ignore */ }
+});
+$("btnLinkMenu").addEventListener("click", () => { linkOverlay.classList.remove("show"); show("menu"); });
+
+function tryLoadFromHash(): boolean {
+  const m = location.hash.match(/#g=([^&]+)/);
+  if (!m) return false;
+  try {
+    const st = deserialize(decodeURIComponent(m[1]!));
+    history.replaceState(null, "", location.pathname + location.search);
+    if (st.winner !== null) {
+      startPvpFromLink(st);
+      onGameEnd();
+    } else {
+      startPvpFromLink(st);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Buttons / navigation
 // ---------------------------------------------------------------------------
 $("btnPlayAI").addEventListener("click", () => startGame("ai"));
+$("btnDaily").addEventListener("click", () => startDaily());
+$("btnPvp").addEventListener("click", () => startPvpNew());
 $("btnPassPlay").addEventListener("click", () => startGame("pass"));
 $("btnAbout").addEventListener("click", () => show("about"));
 $("btnBack").addEventListener("click", () => show("menu"));
@@ -475,5 +649,6 @@ window.addEventListener("beforeinstallprompt", (e) => {
 });
 
 // initial
-show("menu");
-export { serialize, deserialize }; // used by pvp module later
+if (!tryLoadFromHash()) show("menu");
+refreshDailyChip();
+window.addEventListener("hashchange", () => { tryLoadFromHash(); });

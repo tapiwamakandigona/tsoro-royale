@@ -47,3 +47,12 @@
 - ASSUMED: real-device install prompts (Android Chrome / Windows Edge) — all
   installability criteria met; needs a phone to confirm banner.
 - Remaining: F5 daily puzzle, F6 URL PvP, F9 critic rounds, F10 about verify.
+
+## 2026-08-11 ~09:00 — PAUSED by Tapiwa
+- Loop paused mid-iteration 5 (F5 puzzle module + tests written, F6 pvp wiring
+  in main.ts/index.html applied, web build compiles; NOT yet tested or pushed).
+- Open decisions he hasn't made: packaging path (PWA+TWA+Tauri vs Flutter
+  rewrite vs PWA-only) and loop mode (self-waking vs manual).
+- Resume point: run `npm test` (needs puzzle.test.js added to test cmd),
+  headless-verify puzzle + pvp flows, then push. Mobbin signup also pending
+  (creds in secrets file).
