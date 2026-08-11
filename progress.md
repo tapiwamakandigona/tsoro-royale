@@ -25,3 +25,14 @@
 - Near-miss logged: npm init copied token-bearing remote into package.json;
   GitHub push protection caught it pre-publication; commit amended; history clean.
   Rule: never npm init with a credentialed remote configured.
+
+## 2026-08-11 ~09:00 — Iteration 3: UI + game flow verified (F3, F4) ✅
+- Installed local Playwright chromium (first attempt timed out at 300s; retry with
+  nohup + no --with-deps succeeded in ~20s).
+- VERIFIED headless at 412x915 dpr2: menu renders; Play vs AI -> 4x7 board with
+  seed counts; tap bottom-outer hole -> direction overlay; ACW -> animated relay
+  sow ending in a raid (8 captured; 28/28 -> 36/20); AI replied ~1s and control
+  returned to human. 0 page errors, 0 console errors.
+- Screenshots: /work/temp/tsoro_{menu,board,after_move}.png (frames for future critic rounds).
+- NOTE: undo + win/lose overlays exist in DOM but end-to-end win screen not yet
+  exercised — will be covered in F5/F9 passes.

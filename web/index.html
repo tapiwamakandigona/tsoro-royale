@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Tsoro Royale — Zimbabwe's ancient strategy game</title>
+<meta name="description" content="Tsoro Royale: Zimbabwe's thousand-year-old strategy board game. Play vs AI or a friend. Free, no ads, works offline." />
+<meta name="theme-color" content="#1a120b" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<meta property="og:title" content="Tsoro Royale — Zimbabwe's ancient strategy game" />
+<meta property="og:description" content="Play tsoro: the thousand-year-old Zimbabwean board game. Free, no ads, works offline." />
+<meta property="og:type" content="website" />
+<style>
+  :root {
+    --bg: #1a120b;
+    --bg2: #241a10;
+    --wood: #8b5a2b;
+    --wood-dark: #6b4220;
+    --wood-light: #a9713a;
+    --pit: #4a2f16;
+    --ink: #f5e9d7;
+    --ink-dim: #c9b490;
+    --ember: #e8842c;
+    --ember-hot: #ffab4d;
+    --good: #7fc96b;
+    --bad: #e05252;
+    --mono: "Segoe UI Mono", "Roboto Mono", ui-monospace, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(120% 90% at 50% 0%, var(--bg2) 0%, var(--bg) 70%);
+    color: var(--ink);
+    font-family: var(--sans);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  #app { height: 100%; display: flex; flex-direction: column; }
+
+  /* ---------- screens ---------- */
+  .screen { display: none; height: 100%; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* menu */
+  #menu { align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
+  .brand-mark { font-size: 44px; line-height: 1; margin-bottom: 2px; }
+  h1.brand {
+    font-size: clamp(34px, 9vw, 52px); letter-spacing: .02em; font-weight: 800;
+    background: linear-gradient(180deg, var(--ember-hot), var(--ember) 60%, #b05e17);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tagline { color: var(--ink-dim); font-size: 15px; margin-bottom: 26px; max-width: 340px; line-height: 1.5; }
+  .menu-btns { display: flex; flex-direction: column; gap: 12px; width: min(320px, 86vw); }
+  .btn {
+    font-family: var(--sans); font-weight: 600; font-size: 17px;
+    padding: 15px 20px; border-radius: 14px; border: 1px solid #00000055;
+    background: linear-gradient(180deg, var(--wood-light), var(--wood) 55%, var(--wood-dark));
+    color: var(--ink); cursor: pointer;
+    box-shadow: 0 3px 0 #3d2712, 0 8px 18px #00000066;
+    transition: transform .08s, box-shadow .08s, filter .15s;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #3d2712, 0 4px 10px #00000066; }
+  .btn.primary {
+    background: linear-gradient(180deg, var(--ember-hot), var(--ember) 55%, #b05e17);
+    color: #241305; box-shadow: 0 3px 0 #7c3f0d, 0 8px 18px #00000077;
+  }
+  .btn.primary:active { box-shadow: 0 1px 0 #7c3f0d, 0 4px 10px #00000077; }
+  .btn.ghost { background: transparent; border: 1px solid #ffffff2b; box-shadow: none; color: var(--ink-dim); }
+  .btn.ghost:active { transform: translateY(1px); }
+  .menu-foot { margin-top: 30px; color: #8d7758; font-size: 12.5px; line-height: 1.6; }
+  .menu-foot a { color: var(--ember); text-decoration: none; }
+
+  /* game screen */
+  #game { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; gap: 10px;
+  }
+  .hud .side { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .pill {
+    display: flex; align-items: center; gap: 7px;
+    background: #00000038; border: 1px solid #ffffff14;
+    padding: 7px 12px; border-radius: 999px; font-size: 14px; color: var(--ink-dim);
+    white-space: nowrap;
+  }
+  .pill .dot { width: 9px; height: 9px; border-radius: 50%; background: #6b6255; flex: none; }
+  .pill.active { border-color: var(--ember); color: var(--ink); box-shadow: 0 0 12px #e8842c33 inset; }
+  .pill.active .dot { background: var(--ember); box-shadow: 0 0 8px var(--ember); }
+  .pill b { font-weight: 700; color: var(--ink); }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 12px; border: 1px solid #ffffff1c;
+    background: #00000030; color: var(--ink-dim); font-size: 18px; cursor: pointer; flex: none;
+  }
+  .icon-btn:active { transform: translateY(1px); }
+
+  #boardWrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 4px 8px; min-height: 0; position: relative; }
+  canvas#board { display: block; touch-action: none; }
+
+  .statusbar {
+    text-align: center; padding: 10px 16px 16px; font-size: 15px; color: var(--ink-dim);
+    min-height: 46px;
+  }
+  .statusbar b { color: var(--ember-hot); font-weight: 700; }
+
+  /* direction chooser + overlays */
+  .overlay {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: #120c06cc; backdrop-filter: blur(3px); z-index: 10; padding: 24px;
+  }
+  .overlay.show { display: flex; }
+  .sheet {
+    background: linear-gradient(180deg, #2d2013, #241a10);
+    border: 1px solid #ffffff1e; border-radius: 20px; padding: 26px 24px;
+    max-width: 360px; width: 100%; text-align: center;
+    box-shadow: 0 24px 60px #000000aa;
+  }
+  .sheet h2 { font-size: 22px; margin-bottom: 8px; }
+  .sheet p { color: var(--ink-dim); font-size: 14.5px; line-height: 1.55; margin-bottom: 18px; }
+  .sheet .row { display: flex; gap: 12px; }
+  .sheet .row .btn { flex: 1; }
+  .bigres { font-size: 42px; margin-bottom: 6px; }
+
+  /* about screen */
+  #about { padding: 22px; overflow-y: auto; }
+  #about .inner { max-width: 520px; margin: 0 auto; }
+  #about h2 { color: var(--ember-hot); margin: 20px 0 8px; font-size: 19px; }
+  #about p { color: var(--ink-dim); line-height: 1.65; font-size: 15px; margin-bottom: 10px; }
+  #about .backrow { margin: 8px 0 4px; }
+  #about a { color: var(--ember); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- MENU -->
+  <section id="menu" class="screen active">
+    <div class="brand-mark">🪨</div>
+    <h1 class="brand">Tsoro Royale</h1>
+    <p class="tagline">Zimbabwe's thousand-year-old strategy game. Sow, raid, and starve your rival's rows — every capture earned, nothing hidden.</p>
+    <div class="menu-btns">
+      <button class="btn primary" id="btnPlayAI">Play vs AI</button>
+      <button class="btn" id="btnPassPlay">Pass &amp; Play</button>
+      <button class="btn ghost" id="btnAbout">About tsoro</button>
+    </div>
+    <div class="menu-foot">
+      Free · no ads · works offline<br/>
+      <span id="installHint"></span>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen">
+    <div class="hud">
+      <div class="side">
+        <button class="icon-btn" id="btnHome" title="Menu">‹</button>
+        <div class="pill" id="pillYou"><span class="dot"></span><span>You</span>&nbsp;<b id="seedsYou">28</b></div>
+      </div>
+      <div class="side">
+        <div class="pill" id="pillOpp"><span class="dot"></span><span id="oppName">AI</span>&nbsp;<b id="seedsOpp">28</b></div>
+        <button class="icon-btn" id="btnRestart" title="Restart">↺</button>
+      </div>
+    </div>
+    <div id="boardWrap">
+      <canvas id="board"></canvas>
+      <!-- direction overlay -->
+      <div class="overlay" id="dirOverlay">
+        <div class="sheet">
+          <h2>Choose your direction</h2>
+          <p>Your first sow fixes your direction for the whole game — an old tsoro rule. Which way will you run?</p>
+          <div class="row">
+            <button class="btn" id="dirCW">⟲ Clockwise</button>
+            <button class="btn" id="dirACW">⟳ Anticlockwise</button>
+          </div>
+        </div>
+      </div>
+      <!-- result overlay -->
+      <div class="overlay" id="resultOverlay">
+        <div class="sheet">
+          <div class="bigres" id="resEmoji">🏆</div>
+          <h2 id="resTitle">Victory</h2>
+          <p id="resBody">You starved your rival's rows.</p>
+          <div class="row">
+            <button class="btn" id="btnMenu2">Menu</button>
+            <button class="btn primary" id="btnAgain">Play again</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="statusbar" id="status">Your move — tap one of your holes.</div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="about" class="screen">
+    <div class="inner">
+      <div class="backrow"><button class="btn ghost" id="btnBack">‹ Back</button></div>
+      <h2>What is tsoro?</h2>
+      <p>Tsoro is a strategy board game from Zimbabwe, played for over a thousand years — dug into the earth as four rows of pits and played with pebbles or seeds. Warriors trained raid tactics on it; chiefs settled disputes over it; children learned counting with it.</p>
+      <p>It belongs to the great African family of sowing games (mancala), alongside oware and bao — but tsoro's four-row battlefield and column captures make it its own beast.</p>
+      <h2>The rules in this app</h2>
+      <p>This is the classic ruleset first written down by J.&nbsp;B.&nbsp;Matthews in 1964: each player owns their two nearest rows; your first sow fixes your direction; sowing relays through non-empty holes; landing in your inner row raids <b>both</b> enemy holes in that column and the loot is re-sown into your rows. Strip every seed from your rival and you win.</p>
+      <h2>Who made this</h2>
+      <p>Built by <a href="https://tapiwa.me" target="_blank" rel="noopener">Tapiwa Makandigona</a> in Kwekwe, Zimbabwe, under the Tsoro Studios banner — the studio is named after this game. Free, no ads, no tracking, works offline. Also by Tsoro Studios: <a href="https://play.google.com/store/apps/details?id=com.tsorostudios.emberdelve" target="_blank" rel="noopener">Emberdelve</a>, a fair-dice roguelite for Android.</p>
+    </div>
+  </section>
+
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

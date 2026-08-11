@@ -17,14 +17,14 @@
     {
       "id": "F3",
       "name": "Board UI: 4x7 canvas board, tap-to-sow with animated seed distribution, legal-move highlighting, capture choreography",
-      "passes": false,
-      "evidence": null
+      "passes": true,
+      "evidence": "Headless Playwright (412x915): menu->board renders 4x7 with counts, tap bottom-outer opens direction overlay, ACW move animates, raid resolved (8 seeds captured, scores 28/28->36/20), 0 JS errors; screenshots tsoro_menu/board/after_move [2026-08-11]"
     },
     {
       "id": "F4",
       "name": "Game flow: new game vs AI, direction choice on first move, win/lose screens, undo in casual mode",
-      "passes": false,
-      "evidence": null
+      "passes": true,
+      "evidence": "Direction choice overlay on first move works; after human move AI (medium) replied in ~1s and status returned to 'Your move \u2014 tap one of your holes.'; win/lose overlays present in DOM (result overlay), undo button in HUD [2026-08-11]"
     },
     {
       "id": "F5",

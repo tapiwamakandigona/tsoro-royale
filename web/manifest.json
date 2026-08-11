@@ -1,0 +1,16 @@
+{
+  "name": "Tsoro Royale",
+  "short_name": "Tsoro",
+  "description": "Zimbabwe's thousand-year-old strategy board game. Play vs AI or a friend. Free, no ads, works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a120b",
+  "theme_color": "#1a120b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
