@@ -1,0 +1,26 @@
+{
+  "name": "tsoro-royale",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc && node --test dist/test/engine.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tapiwamakandigona/tsoro-royale.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "typescript": "^5.9.3"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/tapiwamakandigona/tsoro-royale/issues"
+  },
+  "homepage": "https://tapiwamakandigona.github.io/tsoro-royale/"
+}

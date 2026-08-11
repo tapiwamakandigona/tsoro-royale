@@ -8,3 +8,11 @@
 - Repo created: tapiwamakandigona/tsoro-royale. Harness templates copied
   (AGENTS.md, loop.sh from subagent-toolkit v3.0.1).
 - Next: iteration 1 = sealed engine + tests (F1).
+
+## 2026-08-11 ~08:40 — Iteration 1: sealed engine (F1) ✅
+- src/engine.ts: Matthews-1964 rules; ring model (outer L→R, inner R→L per player);
+  direction fixed at first move per player; relay sow; inner-row column capture with
+  re-sow; win = opponent starved. Serialize/deserialize for URL PvP. mulberry32 for seeds.
+- VERIFIED: 12/12 node --test pass. Seed conservation invariant holds across random playout.
+- Interpretation choices documented in engine header (literal Matthews reading for
+  inner-row turn-end; captures relay-sown). ASSUMED where source silent — flagged.
