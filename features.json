@@ -1,0 +1,16 @@
+{
+  "project": "tsoro-royale",
+  "reference": "chess.com daily puzzle + Really Bad Chess",
+  "features": [
+    { "id": "F1", "name": "Sealed engine: full Matthews-1964 tsoro rules, deterministic, seedable, unit-tested (sow, relay, capture, turn end, win)", "passes": false, "evidence": null },
+    { "id": "F2", "name": "AI opponent: minimax + alpha-beta, 3 difficulties, never stalls > 300ms on mid board", "passes": false, "evidence": null },
+    { "id": "F3", "name": "Board UI: 4x7 canvas board, tap-to-sow with animated seed distribution, legal-move highlighting, capture choreography", "passes": false, "evidence": null },
+    { "id": "F4", "name": "Game flow: new game vs AI, direction choice on first move, win/lose screens, undo in casual mode", "passes": false, "evidence": null },
+    { "id": "F5", "name": "Daily puzzle: seeded from date, 'find the winning move', result + spoiler-free share grid, streak that freezes (never resets)", "passes": false, "evidence": null },
+    { "id": "F6", "name": "Async PvP: full state in URL hash, play-by-link round trip works in two browser profiles", "passes": false, "evidence": null },
+    { "id": "F7", "name": "PWA: manifest + service worker, installable on Android Chrome and Windows Edge/Chrome, works offline", "passes": false, "evidence": null },
+    { "id": "F8", "name": "Deployed live on GitHub Pages with CI (typecheck + engine tests gate deploy)", "passes": false, "evidence": null },
+    { "id": "F9", "name": "Critic verdict: side-by-side frames vs chess.com daily puzzle / Really Bad Chess - critic prefers or ties Tsoro Royale on board readability and polish, or 6-round cap reached with verdict logged", "passes": false, "evidence": null },
+    { "id": "F10", "name": "About screen: rules provenance (Matthews 1964), heritage note, Tsoro Studios credit, link to tapiwa.me and Emberdelve", "passes": false, "evidence": null }
+  ]
+}
