@@ -56,3 +56,10 @@
 - Resume point: run `npm test` (needs puzzle.test.js added to test cmd),
   headless-verify puzzle + pvp flows, then push. Mobbin signup also pending
   (creds in secrets file).
+
+## 2026-09-01 — CI gate was not running the puzzle suite
+`npm test` compiled everything but ran only `engine.test.js` and `ai.test.js`, so the
+6 tests in `puzzle.test.ts` were built and then ignored — including by the deploy
+workflow, which calls `npm test`. The daily-puzzle code was effectively ungated.
+Added `dist/test/puzzle.test.js` to the `test` script.
+VERIFIED: gate was 16 tests, is now 22; all 22 pass (`node --test`, 0 fail).
