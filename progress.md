@@ -63,3 +63,6 @@
 workflow, which calls `npm test`. The daily-puzzle code was effectively ungated.
 Added `dist/test/puzzle.test.js` to the `test` script.
 VERIFIED: gate was 16 tests, is now 22; all 22 pass (`node --test`, 0 fail).
+
+## Menu clarity
+Labeled the AI practice mode and rules button explicitly. All 22 engine, AI and puzzle tests passed.
